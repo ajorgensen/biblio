@@ -1,0 +1,10 @@
+set shell := ["bash", "-cu"]
+
+default:
+    just dev
+
+install-tools:
+    brew install just air
+
+dev:
+    air
