@@ -4,7 +4,8 @@ default:
     just dev
 
 install-tools:
-    brew install just air
+    brew install just
+    go install github.com/cespare/reflex@latest
 
 dev:
-    air
+    reflex -c reflex.conf
