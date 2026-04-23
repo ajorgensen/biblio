@@ -7,9 +7,29 @@ default:
 install-tools:
     brew install just
     go install github.com/cespare/reflex@latest
+    go install github.com/pressly/goose/v3/cmd/goose@latest
+    go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 
-dev: postgres-up
+dev: migrate-up
     reflex -c reflex.conf
+
+generate:
+    go generate ./...
+
+sqlc-generate:
+    sqlc generate
+
+migrate-up: postgres-up
+    goose -dir db/migrations postgres "$(just postgres-url)" up
+
+migrate-down: postgres-up
+    goose -dir db/migrations postgres "$(just postgres-url)" down
+
+migrate-status: postgres-up
+    goose -dir db/migrations postgres "$(just postgres-url)" status
+
+migrate-new name:
+    goose -dir db/migrations create "{{name}}" sql
 
 _docker-running:
     @if ! docker info >/dev/null 2>&1; then \
