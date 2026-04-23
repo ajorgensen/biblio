@@ -1,4 +1,5 @@
 set shell := ["bash", "-cu"]
+set dotenv-load := true
 
 default:
     just dev
@@ -7,5 +8,47 @@ install-tools:
     brew install just
     go install github.com/cespare/reflex@latest
 
-dev:
+dev: postgres-up
     reflex -c reflex.conf
+
+_docker-running:
+    @if ! docker info >/dev/null 2>&1; then \
+        echo "Docker is not running. Start Docker Desktop and retry." >&2; \
+        exit 1; \
+    fi
+
+postgres-up: _docker-running
+    docker compose up -d postgres
+    @for i in {1..30}; do \
+        if docker compose exec -T postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then \
+            echo "postgres is ready"; \
+            exit 0; \
+        fi; \
+        sleep 1; \
+    done; \
+    echo "postgres did not become ready in time" >&2; \
+    docker compose logs postgres; \
+    exit 1
+
+postgres-stop: _docker-running
+    docker compose stop postgres
+
+postgres-down: _docker-running
+    docker compose stop postgres
+    docker compose rm -f postgres
+
+postgres-reset: _docker-running
+    docker compose down -v --remove-orphans
+    just postgres-up
+
+postgres-status: _docker-running
+    docker compose ps postgres
+
+postgres-logs: _docker-running
+    docker compose logs -f postgres
+
+postgres-shell: _docker-running
+    docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+postgres-url:
+    @echo "postgres://${POSTGRES_USER:-biblio}:${POSTGRES_PASSWORD:-biblio}@localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-biblio}?sslmode=disable"
