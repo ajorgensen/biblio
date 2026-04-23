@@ -10,7 +10,7 @@ install-tools:
     go install github.com/pressly/goose/v3/cmd/goose@latest
     go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
 
-dev: migrate-up
+dev: bootstrap-dev
     reflex -c reflex.conf
 
 generate:
@@ -30,6 +30,16 @@ migrate-status: postgres-up
 
 migrate-new name:
     goose -dir db/migrations create "{{name}}" sql
+
+seed-dev: migrate-up
+    docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/seeds/dev.sql
+
+bootstrap-dev: seed-dev
+    @echo "dev user: dev@biblio.local"
+    @echo "dev library id: 9f6a4c2e-8b13-4b7d-a2ce-5f1d93e6b0c4"
+
+reset-dev-db: postgres-reset seed-dev
+    @echo "reset complete"
 
 _docker-running:
     @if ! docker info >/dev/null 2>&1; then \
